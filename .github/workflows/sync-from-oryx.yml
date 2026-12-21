@@ -1,0 +1,33 @@
+name: Sync from Oryx
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # daily at 09:17 UTC, away from the busy top of the hour
+  workflow_dispatch: # lets you run the check by hand
+
+permissions: {}
+
+concurrency:
+  group: sync-from-oryx
+
+jobs:
+  sync:
+    name: Sync if Oryx has changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the script
+      actions: write # start and watch fetch-and-build-layout.yml
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Start a sync if Oryx's export differs from the oryx branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Same layout as the defaults in fetch-and-build-layout.yml.
+        run: scripts/sync-from-oryx.sh oB6Ww voyager
