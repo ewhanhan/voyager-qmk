@@ -3,6 +3,13 @@ set -euo pipefail
 
 REPO="ewhanhan/voyager-qmk"
 
+# Act as the repo's owner, not gh's active account, unless GH_TOKEN is already set.
+# A bare assignment (not `export GH_TOKEN=$(...)`) lets set -e stop the script if the lookup fails.
+if [[ -z "${GH_TOKEN:-}" ]]; then
+  GH_TOKEN=$(gh auth token -u "${REPO%%/*}")
+  export GH_TOKEN
+fi
+
 echo "Triggering workflow..."
 gh workflow run "Fetch and build layout" -R "$REPO"
 
