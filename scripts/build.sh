@@ -33,4 +33,14 @@ gh run watch "$RUN_ID" -R "$REPO" --exit-status
 echo "Pulling latest changes..."
 git -C "$REPO_DIR" pull --ff-only
 
-echo "Done."
+echo "Downloading firmware..."
+# gh won't overwrite an earlier download, so fetch into a temp folder and copy over it.
+DOWNLOAD_DIR=$(mktemp -d)
+trap 'rm -rf -- "$DOWNLOAD_DIR"' EXIT
+gh run download "$RUN_ID" -R "$REPO" -D "$DOWNLOAD_DIR"
+cp -R "$DOWNLOAD_DIR/." "$REPO_DIR/"
+for FILE in "$DOWNLOAD_DIR"/*/*; do
+  printf '  %s\n' "$REPO_DIR/${FILE#"$DOWNLOAD_DIR"/}"
+done
+
+echo "Done. Flash the file above with Keymapp."
